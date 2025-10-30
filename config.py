@@ -58,12 +58,15 @@ class PathConfig(BaseModel):
 
 class DataConfig(BaseModel):
     expected_channels: List[str] = ["open", "high", "volume_weighted_average", "low", "close", "volume", "num_trades"]
-    data_channels: List[str] = expected_channels.copy()
+    # data_channels: List[str] = expected_channels.copy()
     price_channels: List[str] = ["open", "high", "volume_weighted_average", "low", "close"]
     volume_channels: List[str] = ["volume", "num_trades"]
     other_channels: List[str] = []
     plot_examples: int = 1
     plot_channel_idx: int = 4
+    @property
+    def num_features(self) -> int:
+        return len(self.expected_channels)
 
 
 class SequenceConfig(BaseModel):
@@ -74,10 +77,7 @@ class SequenceConfig(BaseModel):
     agent_session_len: int = 10
     action_history_len: int = 5
 
-    @property
-    def num_features(self) -> int:
-        return len(DataConfig().data_channels)
-
+    
     @property
     def input_history_len(self) -> int:
         return self.agent_history_len - 1

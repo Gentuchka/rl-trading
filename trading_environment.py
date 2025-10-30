@@ -26,7 +26,7 @@ class TradingEnvironment(gym.Env):
         full_seq_len: int,
         num_features: int,
         num_actions: int,
-        flat_state_size: int,
+        # flat_state_size: int,
         initial_balance: float,
         pre_signal_len: int,
         data_channels: List[str],
@@ -70,6 +70,8 @@ class TradingEnvironment(gym.Env):
         self.history_vector_size = num_actions * self.action_history_len
         self.sequence = sequence
         self.current_seq = sequence[0:self.full_seq_len,:]
+
+        self.num_features = num_features       
         expected_shape = (full_seq_len, num_features)
         # if self.sequences[0].shape != expected_shape:
         #     raise ValueError(f"Expected sequence shape {expected_shape}, but got {self.sequences[0].shape}")
@@ -78,7 +80,7 @@ class TradingEnvironment(gym.Env):
         self.observation_space = spaces.Box(
             low=-np.inf,
             high=np.inf,
-            shape=(flat_state_size + self.history_vector_size,),
+            shape=(self.agent_history_len * self.num_features + 4 + self.history_vector_size,),
             dtype=np.float32,
         )
 
@@ -203,8 +205,8 @@ class TradingEnvironment(gym.Env):
     def _get_observation(self) -> np.ndarray:
         end = self.pre_signal_len + self.step_idx
         start = end - self.agent_history_len
-        window = self.current_seq[start:end]
-        normalized = window
+        self.window = self.current_seq[start:end]
+        normalized = self.window
         unrealized = 0.0
         if self.position != 0:
             price_idx = min(len(self.current_seq) - 1, self.pre_signal_len - 1 + self.step_idx)
