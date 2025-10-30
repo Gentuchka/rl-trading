@@ -11,3 +11,9 @@ __pycache__/
 *.npz
 output/
 data/
+
+*.zip
+*.csv
+*.pyc
+/multirun/
+RL-venv/

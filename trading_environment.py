@@ -8,7 +8,8 @@ import numpy as np
 from gymnasium import spaces
 
 from utils import apply_normalization
-
+from sklearn.preprocessing import StandardScaler
+from scipy.stats import zscore
 logger = logging.getLogger(__name__)
 
 
@@ -18,8 +19,9 @@ class TradingEnvironment(gym.Env):
 
     def __init__(
         self,
-        sequences: List[np.ndarray],
-        stats: Dict[str, Dict[str, float]],
+        # sequences: List[np.ndarray],
+        sequence: np.ndarray,
+        # stats: Dict[str, Dict[str, float]],
         render_mode: Optional[str],
         full_seq_len: int,
         num_features: int,
@@ -42,11 +44,11 @@ class TradingEnvironment(gym.Env):
         use_risk_management: bool = False,
         **kwargs,
     ) -> None:
-        if not sequences:
+        if not sequence.any():
             raise ValueError("`sequences` must be a non-empty list of arrays")
 
-        self.sequences = sequences
-        self.stats = stats
+        # self.sequences = sequences
+        # self.stats = stats
         self.render_mode = render_mode
         self.initial_balance = initial_balance
         self.pre_signal_len = pre_signal_len
@@ -64,11 +66,13 @@ class TradingEnvironment(gym.Env):
         self.inaction_penalty_ratio = inaction_penalty_ratio
         self.backtest_mode = backtest_mode
         self.use_risk_management = use_risk_management
-
+        self.full_seq_len = full_seq_len
         self.history_vector_size = num_actions * self.action_history_len
+        self.sequence = sequence
+        self.current_seq = sequence[0:self.full_seq_len,:]
         expected_shape = (full_seq_len, num_features)
-        if self.sequences[0].shape != expected_shape:
-            raise ValueError(f"Expected sequence shape {expected_shape}, but got {self.sequences[0].shape}")
+        # if self.sequences[0].shape != expected_shape:
+        #     raise ValueError(f"Expected sequence shape {expected_shape}, but got {self.sequences[0].shape}")
 
         self.action_space = spaces.Discrete(num_actions)
         self.observation_space = spaces.Box(
@@ -105,8 +109,11 @@ class TradingEnvironment(gym.Env):
         super().reset(seed=seed)
         self._init_episode_vars()
 
-        idx = self.np_random.integers(0, len(self.sequences)) if options is None else options["forced_index"]
-        self.current_seq = self.sequences[idx]
+        # idx = self.np_random.integers(0, len(self.sequences)) if options is None else options["forced_index"]
+        # self.current_seq = self.sequences[idx]
+        idx = self.np_random.integers(0, len(self.sequence) - self.full_seq_len) if options is None else options["forced_index"]
+
+        self.current_seq = self.sequence[idx:idx+self.full_seq_len,:]
         obs = self._get_observation()
         info = self._get_info()
 
@@ -197,18 +204,7 @@ class TradingEnvironment(gym.Env):
         end = self.pre_signal_len + self.step_idx
         start = end - self.agent_history_len
         window = self.current_seq[start:end]
-
-        normalized = apply_normalization(
-            window,
-            self.stats,
-            self.data_channels,
-            self.price_channels,
-            self.volume_channels,
-            self.other_channels,
-            self.agent_history_len,
-            self.input_history_len,
-        )
-
+        normalized = window
         unrealized = 0.0
         if self.position != 0:
             price_idx = min(len(self.current_seq) - 1, self.pre_signal_len - 1 + self.step_idx)

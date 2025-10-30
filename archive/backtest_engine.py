@@ -12,7 +12,7 @@ import numpy as np
 
 from config import MasterConfig
 from config import cfg as default_cfg
-from test_agent import init_agent
+from archive.test_agent import init_agent
 from trading_environment import TradingEnvironment
 from utils import (
     calculate_normalization_stats,

@@ -12,7 +12,7 @@ from agent import D3QN_PER_Agent
 from config import MasterConfig
 from config import cfg as default_cfg
 from trading_environment import TradingEnvironment
-from train import evaluate_agent
+from archive.train import evaluate_agent
 from utils import (
     calculate_normalization_stats,
     load_config,

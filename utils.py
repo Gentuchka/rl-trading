@@ -32,6 +32,14 @@ def set_random_seed(seed: int = 25) -> None:
         torch.cuda.manual_seed_all(seed)
     logger.info(f"Random seed set to {seed}")
 
+def process_data(raw_list, name_dataset, cfg: MasterConfig):
+    seqs = []
+    for _, arr in tqdm(raw_list, desc=f"Selecting and arrange channels for {name_dataset}", leave=False):
+        sel = select_and_arrange_channels(arr, cfg.data.expected_channels, cfg.data.data_channels)
+        if sel is not None:
+            seqs.append(sel)
+    return seqs
+
 
 def load_npz_dataset(
     file_path: str,
