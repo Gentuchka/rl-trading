@@ -205,8 +205,7 @@ class TradingEnvironment(gym.Env):
     def _get_observation(self) -> np.ndarray:
         end = self.pre_signal_len + self.step_idx
         start = end - self.agent_history_len
-        self.window = self.current_seq[start:end]
-        normalized = self.window
+        window = self.current_seq[start:end]
         unrealized = 0.0
         if self.position != 0:
             price_idx = min(len(self.current_seq) - 1, self.pre_signal_len - 1 + self.step_idx)
@@ -226,14 +225,13 @@ class TradingEnvironment(gym.Env):
             dtype=np.float32,
         )
 
-        if self.action_history_len > 0:
-            hist_onehot = np.zeros(self.history_vector_size, dtype=np.float32)
-            for idx, action in enumerate(self.history_actions):
-                if action is not None:
-                    hist_onehot[idx * self.num_actions + action] = 1.0
-            return np.concatenate([normalized.flatten(), extras, hist_onehot])
-        else:
-            return np.concatenate([normalized.flatten(), extras])
+        hist_onehot = np.zeros(self.history_vector_size, dtype=np.float32)
+        for idx, action in enumerate(self.history_actions):
+            if action is not None:
+                hist_onehot[idx * self.num_actions + action] = 1.0
+        return np.concatenate([window.flatten(), extras, hist_onehot])
+        # else:
+        #     return np.concatenate([window.flatten(), extras])
 
     def _get_info(self) -> Dict[str, Any]:
         info: Dict[str, Any] = {
